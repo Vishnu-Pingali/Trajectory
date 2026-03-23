@@ -15,8 +15,16 @@ class GMATRunner:
     Generates GMAT .script files from TrajectoryCandidates, runs the GMAT CLI engine,
     and parses the output report to validate ∆v and trajectory feasibility.
     """
-    def __init__(self, gmat_bin_path: str = r"z:\Multi Objective trajectoy\GMAT_R2025a\bin\GMAT.exe"):
-        self.gmat_bin_path = gmat_bin_path
+    def __init__(self, gmat_bin_path: Optional[str] = None):
+        if gmat_bin_path:
+            self.gmat_bin_path = gmat_bin_path
+        else:
+            # Default to a relative path for portability
+            # In a bundled environment, sys._MEIPASS may help, but GMAT is external.
+            # We assume users keep the GMAT_R2025a folder alongside the exe or in the project root.
+            root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            self.gmat_bin_path = os.path.join(root_dir, "GMAT_R2025a", "bin", "GMAT.exe")
+
         self.workspace_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "gmat_workspace")
         
         if not os.path.exists(self.workspace_dir):
