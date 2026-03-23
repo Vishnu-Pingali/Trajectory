@@ -20,6 +20,69 @@ window.addEventListener('pywebviewready', () => {
     init();
 });
 
+// Fallback for Web/Vercel deployment
+window.addEventListener('load', () => {
+    if (!window.pywebview) {
+        console.log("PyWebView not detected. Switching to WebBridge API...");
+        api = new WebBridge();
+        init();
+    }
+});
+
+class WebBridge {
+    async get_initial_data() {
+        return fetch('/api/initial-data').then(r => r.json());
+    }
+    async get_scenario_details(name) {
+        return fetch(`/api/scenario/${name}`).then(r => r.json());
+    }
+    async apply_config(config) {
+        return fetch('/api/configure', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(config)
+        }).then(r => r.json());
+    }
+    async start_generation() {
+        window.updateProgress(10, "Initializing AI generator...");
+        const res = await fetch('/api/generate', {method: 'POST'}).then(r => r.json());
+        window.updateProgress(100, "Generation complete.");
+        window.onGenerationComplete(res.count);
+        return res;
+    }
+    async start_optimization() {
+        window.updateProgress(20, "Running NSGA-II optimization...");
+        const res = await fetch('/api/optimize', {method: 'POST'}).then(r => r.json());
+        window.updateProgress(100, "Optimization complete.");
+        window.onOptimizationComplete(res.pareto, res.elapsed);
+        return res;
+    }
+    async start_monte_carlo() {
+        window.updateProgress(30, "Running Monte Carlo simulation...");
+        const res = await fetch('/api/monte-carlo', {method: 'POST'}).then(r => r.json());
+        window.updateProgress(100, "Monte Carlo complete.");
+        window.onMonteCarloComplete(res.pareto);
+        return res;
+    }
+    async get_explanation(id) {
+        const res = await fetch(`/api/explain/${id}`).then(r => r.json());
+        return res.explanation;
+    }
+    async get_trajectory_points(id) {
+        return fetch(`/api/trajectory-points/${id}`).then(r => r.json());
+    }
+    // Mocks for local-only/GMAT features on web
+    async validate_gmat(id) {
+        window.onGMATComplete(id, false, "GMAT validation is only available in the Desktop version.");
+    }
+    async export_pdf(id) {
+        return {status: 'error', message: 'PDF Export is only available in the Desktop version.'};
+    }
+    async get_arxiv_papers() {
+        return [{title: 'Web Mode: ArXiv integration requires Desktop.', authors: '', summary: '', link: '#'}];
+    }
+}
+
 async function init() {
     setupTabs();
     setupEventListeners();
